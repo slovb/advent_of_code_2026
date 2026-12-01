@@ -1,13 +1,17 @@
 from dataclasses import dataclass
-from typing import List
+from typing import List, Tuple
+
+type Input = str
+type Output = int
+type TestCase = Tuple[str, Output]
 
 
 @dataclass(frozen=True)
 class Data:
-    input: List[str]
+    input: List[Input]
 
 
-def solve(data: Data) -> int:
+def solve(data: Data) -> Output:
     out = 0
     print(data)
     return out
@@ -36,7 +40,7 @@ def main(filename):
 if __name__ == "__main__":
     import sys
 
-    testcases = [
+    testcases: List[TestCase] = [
         ("test_0.txt", 2),
     ]
 

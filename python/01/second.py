@@ -1,22 +1,28 @@
 from dataclasses import dataclass
-from typing import List
+from typing import List, Tuple
+
+type Input = int
+type Output = int
+type TestCase = Tuple[str, Output]
 
 
 @dataclass(frozen=True)
 class Data:
-    input: List[int]
+    input: List[Input]
 
 
-def solve(data: Data) -> int:
+def solve(data: Data) -> Output:
     out = 0
     count = {}
     for i in data.input:
         if i not in count:
             count[i] = 0
         count[i] += 1
+
     collect = []
     for i, j in count.items():
         collect.append((j, i))
+
     collect.sort()
     print(collect)
     out = collect[0][1] * collect[1][1] * collect[2][1]
@@ -40,7 +46,7 @@ def main(filename):
 if __name__ == "__main__":
     import sys
 
-    testcases = [
+    testcases: List[TestCase] = [
         ("test_0.txt", 193050),
     ]
 
