@@ -1,14 +1,13 @@
 from dataclasses import dataclass
 from typing import List, Tuple
 
-type Input = str
 type Output = int
 type TestCase = Tuple[str, Output]
 
 
 @dataclass(frozen=True)
 class Data:
-    input: List[Input]
+    input: List[str]
 
 
 def solve(data: Data) -> Output:
