@@ -115,7 +115,7 @@ def trace_candidates(data: Data, pos: Pos) -> List[Trace]:
     return candidates
 
 
-def fix_certain_traces(data: Data):
+def fix_certain_traces(data: Data) -> None:
     unknown = data.unknown
     traces = data.traces
     last_unknown = -1
@@ -128,8 +128,62 @@ def fix_certain_traces(data: Data):
                 unknown.remove(pos)
 
 
+def find_trace_lines(data: Data) -> Dict[Pos, Pos]:
+    seen = set()
+    trace_lines = {}
+    for pos, trace in data.traces.items():
+        ends = []
+        if pos in seen:
+            continue
+        exploring = list(trace)
+        while len(exploring) > 0:
+            p = exploring.pop()
+            if p in seen:
+                continue
+            seen.add(p)
+            if p not in data.traces:
+                ends.append(p)
+                continue
+            a, b = data.traces[p]
+            exploring.append(a)
+            exploring.append(b)
+        if len(ends) != 2:
+            raise Exception
+        u, v = ends
+        trace_lines[u] = v
+        trace_lines[v] = u
+    return trace_lines
+
+
+def fix_ouroboros(data: Data):
+    data_candidates = {pos: trace_candidates(data, pos) for pos in data.unknown}
+    trace_lines = find_trace_lines(data)
+    count = 0
+    notables = []
+    for pos, candidates in data_candidates.items():
+        count += len(candidates)
+        if pos in trace_lines:
+            end = trace_lines[pos]
+            for candidate in list(candidates):
+                if end in candidate:
+                    candidates.remove(candidate)
+            if len(candidates) == 1:
+                notables.append((pos, candidates[0]))
+    for pos, candidate in notables:
+        data.traces[pos] = candidate
+        data.unknown.remove(pos)
+
+
 def solve(data: Data) -> Output:
-    fix_certain_traces(data)
+    last = -1
+    while len(data.unknown) != last:
+        last = len(data.unknown)
+        print(last)
+        fix_certain_traces(data)
+        # print(len(data.unknown))
+        if len(data.unknown) > 0:
+            fix_ouroboros(data)
+            # print(len(data.unknown))
     return cost(data.traces)
 
 
