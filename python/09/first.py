@@ -47,9 +47,57 @@ def right(pos: Pos) -> Pos:
     return (x + 1, y)
 
 
+def price(combo: str) -> int:
+    combo = "".join(sorted(combo))
+    if combo == "du":
+        return 2
+    elif combo == "lr":
+        return 3
+    elif combo == "dr":
+        return 5
+    elif combo == "dl":
+        return 7
+    elif combo == "ru":
+        return 11
+    elif combo == "lu":
+        return 13
+    raise Exception
+
+
 def solve(data: Data) -> Output:
+    unknown = data.unknown
+    obstructions = data.obstructions
     traces = data.traces
-    # print(data)
+
+    last_unknown = -1
+    while last_unknown != len(unknown):
+        last_unknown = len(unknown)
+        for pos in list(unknown):
+            certain = []
+            uncertain = []
+            candidates = [
+                ("d", down(pos)),
+                ("l", left(pos)),
+                ("r", right(pos)),
+                ("u", up(pos)),
+            ]
+            for name, can_pos in candidates:
+                if can_pos in obstructions:
+                    pass
+                elif can_pos in unknown:
+                    uncertain.append((name, can_pos))
+                elif can_pos in traces:
+                    trace = traces[can_pos]
+                    if pos == trace[1] or pos == trace[2]:
+                        certain.append((name, can_pos))
+            if len(certain) + len(uncertain) == 2:
+                certain += uncertain
+            if len(certain) > 2:
+                raise Exception
+            if len(certain) == 2:
+                a, b = certain
+                traces[pos] = (price(a[0] + b[0]), a[1], b[1])
+                unknown.remove(pos)
     return cost(traces)
 
 
