@@ -1,5 +1,6 @@
+import heapq
 from dataclasses import dataclass
-from typing import List, Set, Tuple
+from typing import Dict, List, Set, Tuple
 
 type Output = int
 type TestCase = Tuple[str, Output]
@@ -35,35 +36,72 @@ def right(pos: Pos) -> Pos:
     return (x + 1, y)
 
 
-def steps_to_shelter(robot: Pos, positions: Set[Pos], shelters: Shelters):
-    seen = set()
-    state = [(0, robot)]
+def manhattan(pos_a: Pos, pos_b: Pos) -> int:
+    return abs(pos_a[0] - pos_b[0]) + abs(pos_a[1] - pos_b[1])
+
+
+def steps_to_shelter(region: Region):
+    walkable, robots, shelters = region
+    shelters_in_order = sorted(list(shelters))
+    start_in_order = tuple(sorted(robots))
+
+    def greatest_distance(candidate: Tuple[Pos, ...]) -> int:
+        distances = [
+            manhattan(candidate[i], shelters_in_order[i]) for i in range(len(candidate))
+        ]
+        return max(distances)
+
+    def heuristic(candidate: Tuple[Pos, ...]) -> int:
+        distances = [
+            manhattan(candidate[i], shelters_in_order[i])
+            - manhattan(candidate[i], start_in_order[i])
+            for i in range(len(candidate))
+        ]
+        return sum(distances)
+
+    seen: Dict[Tuple[Pos, ...], int] = {}
+    state: List[Tuple[int, int, Tuple[Pos, ...]]] = []
+    heapq.heappush(
+        state, (greatest_distance(tuple(sorted(robots))), 0, tuple(sorted(robots)))
+    )
+    best_count = None
     while len(state) > 0:
-        count, pos = state.pop(0)
-        if pos in seen:
+        _, count, positions = heapq.heappop(state)
+        if best_count is not None and (
+            count >= best_count or count + greatest_distance(positions) > best_count
+        ):
             continue
-        seen.add(pos)
-        if pos in shelters:
-            print(count)
-            return count
-        candidates = [up(pos), down(pos), left(pos), right(pos)]
+        if positions in seen and seen[positions] <= count:
+            continue
+        seen[positions] = count
+        if all([pos in shelters for pos in positions]):
+            best_count = count
+            continue
+        candidates = [
+            tuple([up(pos) if up(pos) in walkable else pos for pos in positions]),
+            tuple([down(pos) if down(pos) in walkable else pos for pos in positions]),
+            tuple([left(pos) if left(pos) in walkable else pos for pos in positions]),
+            tuple([right(pos) if right(pos) in walkable else pos for pos in positions]),
+        ]
         for candidate in candidates:
-            if candidate not in positions:
+            if candidate == positions:
                 continue
-            if candidate in seen:
+            if candidate in seen and seen[candidate] < count:
                 continue
-            state.append((count + 1, candidate))
-    raise Exception
+            heapq.heappush(
+                state, (count + 1 + greatest_distance(candidate), count + 1, candidate)
+            )
+            # heapq.heappush(
+            #     state, (count + 1 + heuristic(candidate), count + 1, candidate)
+            # )
+    print(best_count)
+    return best_count
 
 
 def solve(data: Data) -> Output:
     out = 1
     for region in data.input:
-        positions, robots, shelters = region
-        count = 0
-        for robot in robots:
-            count += steps_to_shelter(robot, positions, shelters)
-        out *= count
+        out *= steps_to_shelter(region)
     return out
 
 
@@ -102,7 +140,7 @@ if __name__ == "__main__":
     import sys
 
     testcases: List[TestCase] = [
-        ("test_0.txt", 48384),
+        ("test_0.txt", 21 * 16 * 34),
     ]
 
     if len(sys.argv) < 2:
